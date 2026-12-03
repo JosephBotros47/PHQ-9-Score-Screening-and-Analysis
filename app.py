@@ -9,40 +9,126 @@ st.set_page_config(
     layout="wide",
 )
 
+FONT = "Cairo, 'Segoe UI', Tahoma, sans-serif"
+
 st.markdown(
     """
     <style>
-        /* تفعيل اتجاه الكتابة من اليمين لليسار */
-        .stApp {
-            direction: rtl;
-            text-align: right;
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+        :root {
+            --accent: #0d9488;
+            --accent-soft: rgba(13, 148, 136, 0.12);
+            --card-bg: rgba(128, 128, 128, 0.07);
+            --card-border: rgba(128, 128, 128, 0.25);
+        }
+
+        /* الخط */
+        html, body, .stApp, .stApp p, .stApp label, .stApp button,
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
             font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
         }
 
-        /* تنسيق حاويات الأسئلة كبطاقات */
-        div[data-testid="stRadio"] {
-            background-color: #f8fafc;
-            padding: 16px 20px;
-            border-radius: 12px;
-            border-right: 4px solid #3b82f6;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        /* اتجاه RTL على محتوى الصفحة فقط (بدون قلب شريط Streamlit العلوي) */
+        .block-container, [data-testid="stMainBlockContainer"] {
+            direction: rtl;
+            text-align: right;
+            max-width: 1100px;
+            padding-top: 2rem;
+        }
+        footer { visibility: hidden; }
+
+        /* الرسوم البيانية تبقى LTR حتى لا ينقلب ترتيب المحاور */
+        div[data-testid="stPlotlyChart"] { direction: ltr; }
+
+        /* رأس الصفحة */
+        .app-header {
+            padding: 4px 0 18px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .app-title { font-size: 2rem; font-weight: 800; line-height: 1.4; }
+        .app-sub { opacity: .8; line-height: 1.9; margin-top: 4px; }
+        .app-note {
+            display: inline-block; margin-top: 10px; padding: 4px 14px;
+            border-radius: 999px; background: var(--accent-soft);
+            color: var(--accent); font-size: .85rem; font-weight: 700;
         }
 
-        /* تنسيق بطاقات الإحصائيات */
-        div[data-testid="stMetric"] {
-            background-color: #ffffff;
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
-            text-align: center;
-        }
-
-        /* تحسين شكل التبويبات */
+        /* التبويبات */
+        div[data-baseweb="tab-list"] { gap: 8px; }
+        div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display: none; }
         button[data-baseweb="tab"] {
-            font-size: 16px;
-            font-weight: bold;
+            border-radius: 999px; padding: 6px 20px;
+            border: 1px solid var(--card-border); background: var(--card-bg);
+        }
+        button[data-baseweb="tab"] p { font-size: 1rem; font-weight: 700; }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            background: var(--accent); border-color: var(--accent);
+        }
+        button[data-baseweb="tab"][aria-selected="true"] * { color: #fff !important; }
+
+        /* تلميح مقياس الإجابة */
+        .hint {
+            padding: 10px 16px; margin-bottom: 14px; border-radius: 12px;
+            background: var(--accent-soft); line-height: 1.9; font-size: .95rem;
+        }
+
+        /* النموذج بدون إطار إضافي */
+        div[data-testid="stForm"] { border: none; padding: 0; }
+
+        /* بطاقة السؤال */
+        div[data-testid="stRadio"] {
+            background: var(--card-bg);
+            padding: 14px 20px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+            border-right: 4px solid var(--accent);
+            margin-bottom: 6px;
+        }
+        div[data-testid="stRadio"] [data-testid="stWidgetLabel"] p {
+            font-weight: 700; font-size: 1.05rem;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] { gap: 8px; }
+        div[data-testid="stRadio"] div[role="radiogroup"] > label {
+            margin: 0; padding: 6px 14px; border-radius: 999px;
+            border: 1px solid var(--card-border); cursor: pointer;
+            transition: border-color .15s, background-color .15s;
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+            border-color: var(--accent);
+        }
+        div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+            border-color: var(--accent); background: var(--accent-soft); font-weight: 700;
+        }
+
+        /* بطاقات الأرقام */
+        .stat {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            border-radius: 14px; padding: 16px 12px; text-align: center;
+        }
+        .stat .lbl { font-size: .9rem; opacity: .75; margin-bottom: 4px; }
+        .stat .val { font-size: 1.8rem; font-weight: 800; line-height: 1.5; }
+        .stat .val.sm { font-size: 1.15rem; padding: 7px 0; }
+        .stat .val small { font-size: 1rem; opacity: .6; font-weight: 600; }
+
+        /* مؤشر الشدة */
+        .gauge-wrap { position: relative; margin: 26px 4px 6px; }
+        .gauge { display: flex; height: 14px; border-radius: 999px; overflow: hidden; }
+        .gauge i { display: block; height: 100%; }
+        .marker {
+            position: absolute; top: 50%; width: 22px; height: 22px;
+            border-radius: 50%; background: #fff; border: 5px solid;
+            transform: translate(50%, -50%);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+        }
+        .ends { display: flex; justify-content: space-between; margin: 0 4px; font-size: .8rem; opacity: .7; }
+        .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: .82rem; opacity: .85; }
+        .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 6px; }
+
+        @media (max-width: 640px) {
+            .app-title { font-size: 1.5rem; }
+            .stat .val { font-size: 1.5rem; }
         }
     </style>
     """,
@@ -88,10 +174,10 @@ QUESTIONS = [
 ]
 
 OPTIONS = {
-    0: "0 - أبدًا (Not at all)",
-    1: "1 - عدة أيام (Several days)",
-    2: "2 - أكثر من نصف الأيام (More than half the days)",
-    3: "3 - تقريبًا كل يوم (Nearly every day)",
+    0: "0 - أبدًا",
+    1: "1 - عدة أيام",
+    2: "2 - أكثر من نصف الأيام",
+    3: "3 - تقريبًا كل يوم",
 }
 
 SEVERITY_ORDER = [
@@ -101,6 +187,11 @@ SEVERITY_ORDER = [
     "متوسط الشدة (15-19)",
     "شديد (20-27)",
 ]
+
+SEVERITY_COLORS = dict(
+    zip(SEVERITY_ORDER, ["#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#991b1b"])
+)
+SCORE_BANDS = [5, 5, 5, 5, 8]  # عدد الدرجات في كل مستوى (المجموع 28 قيمة من 0 إلى 27)
 
 
 # 3. الدوال المساعدة
@@ -138,16 +229,67 @@ def load_and_clean_data(csv_path: str = "DPQ_L.csv") -> pd.DataFrame:
     return df
 
 
+# --- دوال العرض (واجهة فقط) ---
+def html(block: str) -> None:
+    """يعرض HTML بعد إزالة المسافات البادئة (وإلا يتحول لـ code block في Markdown)."""
+    cleaned = "\n".join(line.strip() for line in block.strip().splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def stat_card(label, value, color=None, suffix="", small=False) -> str:
+    style = f' style="color:{color}"' if color else ""
+    size = " sm" if small else ""
+    return (
+        f'<div class="stat"><div class="lbl">{label}</div>'
+        f'<div class="val{size}"{style}>{value}<small>{suffix}</small></div></div>'
+    )
+
+
+def gauge_html(score: int, color: str) -> str:
+    total = sum(SCORE_BANDS)
+    bands = "".join(
+        f'<i style="width:{w / total * 100:.2f}%;background:{SEVERITY_COLORS[n]}"></i>'
+        for n, w in zip(SEVERITY_ORDER, SCORE_BANDS)
+    )
+    pos = (score + 0.5) / total * 100
+    legend = "".join(
+        f'<span><b style="background:{SEVERITY_COLORS[n]}"></b>{n}</span>'
+        for n in SEVERITY_ORDER
+    )
+    return (
+        f'<div class="gauge-wrap"><div class="gauge">{bands}</div>'
+        f'<div class="marker" style="inset-inline-start:{pos:.2f}%;border-color:{color}"></div></div>'
+        f'<div class="ends"><span>0</span><span>27</span></div>'
+        f'<div class="legend">{legend}</div>'
+    )
+
+
+def style_fig(fig):
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        title_x=0.5,
+        font=dict(family=FONT),
+        margin=dict(t=70, b=10, l=10, r=10),
+    )
+    return fig
+
+
 # 4. العنوان الرئيسي وتحميل البيانات
-st.title("🧠 مقياس PHQ-9 لتقييم أعراض الاكتئاب")
-st.caption(
-    "أداة استرشادية لفحص الأعراض خلال الأسبوعين الماضيين ومقارنتها ببيانات NHANES لا تُعد تشخيصًا طبيًا."
+html(
+    """
+    <div class="app-header">
+        <div class="app-title">🧠 مقياس PHQ-9 لتقييم أعراض الاكتئاب</div>
+        <div class="app-sub">فحص أولي للأعراض خلال الأسبوعين الماضيين، مع مقارنة نتيجتك ببيانات NHANES.</div>
+        <span class="app-note">أداة استرشادية وليست تشخيصًا طبيًا</span>
+    </div>
+    """
 )
 
 try:
     df = load_and_clean_data()
 except FileNotFoundError:
-    st.error("تعذر العثور على ملف البيانات `nhanes_phq9.csv` في نفس مجلد المشروع.")
+    st.error("تعذر العثور على ملف البيانات `DPQ_L.csv` في نفس مجلد المشروع.")
     st.stop()
 except Exception as exc:
     st.error(f"حدث خطأ أثناء تجهيز البيانات: {exc}")
@@ -159,30 +301,53 @@ tab1, tab2 = st.tabs(["📝 الاختبار والنتيجة", "📈 تحليل
 # التبويب الأول: الاختبار وحساب النتيجة
 with tab1:
     st.subheader("أجب عن الأسئلة التالية بناءً على حالتك خلال الأسبوعين الماضيين")
+    html(
+        """
+        <div class="hint">خلال الأسبوعين الماضيين، كم مرة أزعجتك هذه المشكلات؟
+        اختر إجابة واحدة لكل سؤال، ثم اضغط «احسب النتيجة» في الأسفل.</div>
+        """
+    )
+
     answers = {}
 
-    for key, label in QUESTIONS:
-        answers[key] = st.radio(
-            label=label,
-            options=list(OPTIONS.keys()),
-            format_func=lambda x: OPTIONS[x],
-            horizontal=True,
-            key=f"q_{key}",
+    # النموذج يمنع إعادة تحميل الصفحة مع كل اختيار، وتبقى النتيجة ظاهرة حتى الضغط من جديد
+    with st.form("phq9_form"):
+        for i, (key, label) in enumerate(QUESTIONS, start=1):
+            answers[key] = st.radio(
+                label=f"{i}. {label}",
+                options=list(OPTIONS.keys()),
+                format_func=lambda x: OPTIONS[x],
+                horizontal=True,
+                key=f"q_{key}",
+            )
+        submitted = st.form_submit_button(
+            "احسب النتيجة", type="primary", use_container_width=True
         )
 
-    if st.button("احسب النتيجة", type="primary", use_container_width=True):
+    if submitted:
         user_score = int(sum(answers.values()))
         user_severity = get_severity(user_score)
         sample_mean = float(df["phq9_score"].mean())
+        color = SEVERITY_COLORS[user_severity]
 
         with st.container(border=True):
             st.markdown("### 📊 ملخص نتيجتك")
-            st.progress(min(max(user_score / 27.0, 0.0), 1.0))
 
             c1, c2, c3 = st.columns(3)
-            c1.metric("درجتك في مقياس PHQ-9", f"{user_score} / 27")
-            c2.metric("مستوى الشدة", user_severity)
-            c3.metric("متوسط العينة (NHANES)", f"{sample_mean:.2f}")
+            c1.markdown(
+                stat_card("درجتك في مقياس PHQ-9", user_score, color, " / 27"),
+                unsafe_allow_html=True,
+            )
+            c2.markdown(
+                stat_card("مستوى الشدة", user_severity, color, small=True),
+                unsafe_allow_html=True,
+            )
+            c3.markdown(
+                stat_card("متوسط العينة (NHANES)", f"{sample_mean:.2f}"),
+                unsafe_allow_html=True,
+            )
+
+            html(gauge_html(user_score, color))
 
             if user_score >= 15:
                 st.error(
@@ -195,27 +360,49 @@ with tab1:
             else:
                 st.success("النتيجة في النطاق البسيط أو الطبيعي.")
 
+            if answers["suicidal_ideation"] > 0:
+                st.info(
+                    "أشرت إلى أفكار بإيذاء النفس أو بأنك أفضل حالًا لو لم تكن موجودًا. "
+                    "هذه الأفكار تستحق اهتمامًا مهما كانت درجتك الكلية، فتحدّث اليوم مع شخص تثق به أو مع مختص. "
+                    "وإذا شعرت بخطر فوري على حياتك فاتصل بالإسعاف أو توجّه لأقرب طوارئ."
+                )
+
 # التبويب الثاني: الرسوم البيانية والإحصائيات
 with tab2:
     st.subheader("توزيع درجات PHQ-9 ومستويات الشدة في العينة")
 
+    mean_score = float(df["phq9_score"].mean())
+    median_score = float(df["phq9_score"].median())
+
     m1, m2, m3 = st.columns(3)
-    m1.metric("عدد المشاركين في العينة", f"{len(df):,}")
-    m2.metric("المتوسط العام للدرجة", f"{df['phq9_score'].mean():.2f}")
-    m3.metric("الوسيط (Median)", f"{df['phq9_score'].median():.1f}")
+    m1.markdown(stat_card("عدد المشاركين في العينة", f"{len(df):,}"), unsafe_allow_html=True)
+    m2.markdown(stat_card("المتوسط العام للدرجة", f"{mean_score:.2f}"), unsafe_allow_html=True)
+    m3.markdown(stat_card("الوسيط (Median)", f"{median_score:.1f}"), unsafe_allow_html=True)
+
+    st.write("")
 
     fig_hist = px.histogram(
         df,
         x="phq9_score",
-        nbins=28,
+        color="severity",
+        category_orders={"severity": SEVERITY_ORDER},
+        color_discrete_map=SEVERITY_COLORS,
         title="توزيع درجات مقياس PHQ-9 في العينة",
-        labels={"phq9_score": "الدرجة الكلية (0 - 27)", "count": "عدد الأفراد"},
+        labels={"phq9_score": "الدرجة الكلية (0 - 27)", "severity": "مستوى الشدة"},
     )
+    # عمود لكل درجة صحيحة (0..27) بدل التقسيم التلقائي
+    fig_hist.update_traces(xbins=dict(start=-0.5, end=27.5, size=1))
+    fig_hist.update_xaxes(range=[-0.5, 27.5], tickmode="linear", tick0=0, dtick=3)
+    fig_hist.update_yaxes(title_text="عدد الأفراد")
+    fig_hist.add_vline(
+        x=mean_score,
+        line_dash="dash",
+        annotation_text=f"المتوسط {mean_score:.2f}",
+        annotation_position="top",
+    )
+    style_fig(fig_hist)
     fig_hist.update_layout(
-        template="plotly_white",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        title_x=0.5,
+        legend=dict(orientation="h", y=-0.28, x=0.5, xanchor="center", title_text="")
     )
 
     severity_counts = (
@@ -228,17 +415,18 @@ with tab2:
 
     fig_bar = px.bar(
         severity_counts,
-        x="مستوى الشدة",
-        y="عدد الأفراد",
+        x="عدد الأفراد",
+        y="مستوى الشدة",
+        orientation="h",
+        color="مستوى الشدة",
+        color_discrete_map=SEVERITY_COLORS,
+        category_orders={"مستوى الشدة": SEVERITY_ORDER},
+        text_auto=True,
         title="عدد الأفراد حسب مستوى الشدة",
     )
-    fig_bar.update_traces(marker_color="#3b82f6")
-    fig_bar.update_layout(
-        template="plotly_white",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        title_x=0.5,
-    )
+    fig_bar.update_yaxes(autorange="reversed", title_text="")
+    fig_bar.update_layout(showlegend=False)
+    style_fig(fig_bar)
 
     col_chart1, col_chart2 = st.columns(2)
     with col_chart1:
